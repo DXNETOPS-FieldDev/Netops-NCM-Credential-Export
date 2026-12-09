@@ -23,7 +23,7 @@ The script pulls both sets through the REST API (`getAllDevices` and a model que
 
 ## Requirements
 
-- Run **on the Spectrum server itself**. `--host` is restricted to loopback because the script needs the local install's `util100.jar`, `bcFIPS.jar` and Java binary to decrypt.
+- Run **on Spectrum OneClick server directly**. `--host` is restricted to loopback because the script needs the local install's `util100.jar`, `bcFIPS.jar` and Java binary to decrypt.
 - Python 3 with the [`cryptography`](https://pypi.org/project/cryptography/) package, used for the output encryption.
 - A Spectrum OneClick admin account.
 - `basekey.enc` and its passphrase, obtained through a Broadcom support case (see below).

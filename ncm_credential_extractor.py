@@ -49,7 +49,7 @@ REST flow
 Output
 ------
 A single Voyence NCM importCredentials CSV (headerless, 12 fields per row,
-ACCOUNT and PRIVILEGE rows) built from the deduplicated unique (username,
+Account and Privilege rows) built from the deduplicated unique (username,
 password, enable_password) triples seen across devices and device families -
 no device name, IP, model handle, or per-triple usage count is kept in
 the output (the run's stdout summary still reports aggregate counts).
@@ -720,7 +720,7 @@ def _csv_field(value, always_quote=False):
 def rows_to_voyence_csv_bytes(rows):
     """
     Voyence NCM importCredentials format: no header, 12 fields per row:
-      1 name (always double-quoted)  2 type (ACCOUNT|PRIVILEGE)
+      1 name (always double-quoted)  2 type (Account|Privilege)
       3-4 SNMP (blank)  5 username  6 password  7 external-auth flag
       8 linked PRIVILEGE credential name  9 privilege (enable) password
       10 "N"  11 blank  12 "N" (PRIVILEGE rows only)
@@ -740,15 +740,15 @@ def rows_to_voyence_csv_bytes(rows):
         e = r["enable_password"]
         if e and e not in priv_names:
             priv_names[e] = "SPECTRUM_NCM_ENABLE_%03d" % (len(priv_names) + 1)
-            emit([priv_names[e], "PRIVILEGE", "", "", "", "", "", "", e, "N", "", "N"])
+            emit([priv_names[e], "Privilege", "", "", "", "", "", "", e, "N", "", "N"])
     n = 0
     for r in rows:
         if not (r["username"] or r["password"]):
             continue  # enable-only entry: privilege row already written
         n += 1
-        emit(["SPECTRUM_NCM_ACCOUNT_%03d" % n, "ACCOUNT", "", "", r["username"], r["password"],
+        emit(["SPECTRUM_NCM_ACCOUNT_%03d" % n, "Account", "", "", r["username"], r["password"],
               "false", priv_names.get(r["enable_password"], ""), "", "N", "", ""])
-    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
+    return ("\n".join(lines) + "\n").encode("utf-8")
 
 
 # --------------------------------------------------------------------------

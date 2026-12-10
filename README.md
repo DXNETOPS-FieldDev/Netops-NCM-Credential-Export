@@ -24,7 +24,7 @@ The script pulls both sets through the REST API (`getAllDevices` and a model que
 ## Requirements
 
 - Run **on Spectrum OneClick server directly**. `--host` is restricted to loopback because the script needs the local install's `util100.jar`, `bcFIPS.jar` and Java binary to decrypt.
-- Python 3 with the [`cryptography`](https://pypi.org/project/cryptography/) package, used for the output encryption. Install with `sudo dnf install python3-cryptography` (Rocky/RHEL) or `python3 -m pip install --user cryptography`.
+- Python 3 with the [`cryptography`](https://pypi.org/project/cryptography/) package, used for the output encryption. Install with `sudo dnf install python3-cryptography` (Rocky/RHEL) or `python3 -m pip install --user cryptography`. If you can't install it, you can run with `--no-output-encryption` instead, but the output is then a plaintext CSV of every password (see [Usage](#usage)).
 - A Spectrum OneClick admin account.
 - `basekey.enc` and its passphrase, obtained through a Broadcom support case (see below).
 
@@ -52,6 +52,12 @@ If the SSL connector isn't enabled (look for a commented-out 8443 `Connector` in
 
 ```bash
 python3 ncm_credential_extractor.py --scheme http --port 8080 --user admin
+```
+
+To skip output encryption (for example, if the `cryptography` package isn't installed), pass `--no-output-encryption`. The script then writes a plain `.csv` containing every discovered password in cleartext (still mode 600), so delete it when you're done:
+
+```bash
+python3 ncm_credential_extractor.py --port 8443 --user admin --no-output-encryption
 ```
 
 Read an encrypted output file back:

@@ -48,8 +48,9 @@ REST flow
 
 Output
 ------
-A single CSV of the deduplicated unique (username, password,
-enable_password) triples seen across both devices and device families -
+A single Voyence NCM importCredentials CSV (headerless, 12 fields per row,
+ACCOUNT and PRIVILEGE rows) built from the deduplicated unique (username,
+password, enable_password) triples seen across devices and device families -
 no device name, IP, model handle, or per-triple usage count is kept in
 the output (the run's stdout summary still reports aggregate counts).
 
@@ -111,7 +112,6 @@ point it at a remote REST host.
 """
 
 import argparse
-import csv
 import getpass
 import io
 import os
@@ -710,15 +710,45 @@ def extract(client, decryptor, throttlesize, debug=False):
     return rows, errors, stats
 
 
-def rows_to_csv_bytes(rows, fieldnames):
-    buf = io.StringIO()
-    # extrasaction="ignore": rows may carry fields (e.g. "count") not in
-    # fieldnames - that's fine, we just don't write them out.
-    writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore")
-    writer.writeheader()
+def _csv_field(value, always_quote=False):
+    value = "" if value is None else str(value)
+    if always_quote or any(c in value for c in ',"\r\n'):
+        return '"%s"' % value.replace('"', '""')
+    return value
+
+
+def rows_to_voyence_csv_bytes(rows):
+    """
+    Voyence NCM importCredentials format: no header, 12 fields per row:
+      1 name (always double-quoted)  2 type (ACCOUNT|PRIVILEGE)
+      3-4 SNMP (blank)  5 username  6 password  7 external-auth flag
+      8 linked PRIVILEGE credential name  9 privilege (enable) password
+      10 "N"  11 blank  12 "N" (PRIVILEGE rows only)
+    One PRIVILEGE row per unique enable password (listed first), one
+    ACCOUNT row per unique (username, password) linking to it. Accounts
+    sharing a username/password but differing in enable password get
+    separate ACCOUNT rows.
+    """
+    priv_names = {}
+    lines = []
+
+    def emit(fields):
+        lines.append(",".join(_csv_field(f, always_quote=(i == 0))
+                              for i, f in enumerate(fields)))
+
     for r in rows:
-        writer.writerow(r)
-    return buf.getvalue().encode("utf-8")
+        e = r["enable_password"]
+        if e and e not in priv_names:
+            priv_names[e] = "SPECTRUM_NCM_ENABLE_%03d" % (len(priv_names) + 1)
+            emit([priv_names[e], "PRIVILEGE", "", "", "", "", "", "", e, "N", "", "N"])
+    n = 0
+    for r in rows:
+        if not (r["username"] or r["password"]):
+            continue  # enable-only entry: privilege row already written
+        n += 1
+        emit(["SPECTRUM_NCM_ACCOUNT_%03d" % n, "ACCOUNT", "", "", r["username"], r["password"],
+              "false", priv_names.get(r["enable_password"], ""), "", "N", "", ""])
+    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
 
 
 # --------------------------------------------------------------------------
@@ -802,7 +832,7 @@ def timestamped_path(path):
     return "%s_%s%s" % (root, stamp, ext)
 
 
-def write_csv(path, rows, fieldnames, passphrase=None):
+def write_csv(path, rows, passphrase=None):
     """
     Writes rows as CSV. If passphrase is given, the CSV bytes are AES-GCM
     encrypted (see encrypt_bytes) and a ".enc" suffix is appended to path
@@ -811,7 +841,7 @@ def write_csv(path, rows, fieldnames, passphrase=None):
     default to umask-determined group/world-readable permissions).
     Returns the actual path written.
     """
-    data = rows_to_csv_bytes(rows, fieldnames)
+    data = rows_to_voyence_csv_bytes(rows)
     if passphrase:
         data = encrypt_bytes(data, passphrase)
         if not path.endswith(".enc"):
@@ -1002,7 +1032,6 @@ def main():
 
     uniq = unique_credentials(rows)
     out_path = write_csv(timestamped_path(args.out), uniq,
-                          ["username", "password", "enable_password"],
                           passphrase=output_passphrase)
 
     dev_rows = [r for r in rows if r["source"] == "device"]

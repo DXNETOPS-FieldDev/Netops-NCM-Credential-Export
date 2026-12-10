@@ -91,10 +91,10 @@ python3 ncm_credential_extractor.py --decrypt-only "18.244.6.201..."
 
 ## Output
 
-A headerless CSV in the Voyence NCM `importCredentials` format (12 fields per row), built from the unique triples:
+A CSV with the template's `#CREDENTIAL_NAME,...` comment header line in the Voyence NCM `importCredentials` format (11 fields per row, matching the NCM bulk-import template), built from the unique triples:
 
-- One `Privilege` row per unique enable password (`SPECTRUM_NCM_ENABLE_001`, ...), with the password in field 9.
-- One `Account` row per unique username/password (`SPECTRUM_NCM_ACCOUNT_001`, ...), with the username in field 5 and the password in field 6. Field 8 links to its `Privilege` credential, if it has an enable password.
+- One `Privilege` row per unique enable password (`SPECTRUM_NCM_ENABLE_001`, ...), with the password in field 8.
+- One `Account` row per unique username/password (`SPECTRUM_NCM_ACCOUNT_001`, ...), with the username in field 5 and the password in field 6. The format has no link between `Account` and `Privilege` credentials.
 - Credential names are double-quoted. Other fields are quoted only when they contain a comma, quote or newline.
 
 By default the file is stored as `<out>_<timestamp>.csv.enc`:

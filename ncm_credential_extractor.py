@@ -962,6 +962,20 @@ def main():
                               "is made; all other options except --output-passphrase are ignored.")
     args = parser.parse_args()
 
+    # Fail fast (before the slow REST scan) if output encryption is needed
+    # but the 'cryptography' package is missing.
+    if args.decrypt_output or (not args.decrypt_only and not args.no_output_encryption):
+        try:
+            import cryptography  # noqa: F401
+        except ImportError:
+            print("ERROR: the Python 'cryptography' package is required for output "
+                  "encryption.\n"
+                  "  Install it with:  python3 -m pip install --user cryptography\n"
+                  "  (Rocky/RHEL 9:    sudo dnf install python3-cryptography)\n"
+                  "  or re-run with --no-output-encryption to write a plaintext CSV.",
+                  file=sys.stderr)
+            sys.exit(2)
+
     if args.decrypt_output:
         passphrase = args.output_passphrase or getpass.getpass(
             "Passphrase for %s: " % args.decrypt_output)

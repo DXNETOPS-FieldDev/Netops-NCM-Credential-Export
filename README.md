@@ -105,6 +105,24 @@ By default the file is stored as `<out>_<timestamp>.csv.enc`:
 
 The run also prints aggregate counts to stdout.
 
+## Importing credentials into NetOps NCM
+
+Decrypt credential file:
+python3 ncm_credential_extractor.py --decrypt-output Spectrum_NCM_unique_creds_20261208_190327.csv.enc > plaintext.csv
+
+[root@server]# source /etc/voyence.conf
+[root@server]# $VOYENCE_HOME/tools/build-import/runCmd.sh 
+login as admin account, it will prompt for credentials...
+
+cmd > importCredentials global plaintext.csv false
+
+Expected example output:
+
+Creating Privilege Password:SPECTRUM_NCM_ENABLE_001
+Creating Account:SPECTRUM_NCM_ACCOUNT_001
+
+Delete plaintext.csv after successful import.
+
 ## Wire format note
 
 The REST API renders an encrypted `OctetString` attribute through Java's `toString()`, which gives dot-separated decimal byte values (for example `18.244.6.201.9...`). The script decrypts that format. A value that is already printable is passed through unchanged.
